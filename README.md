@@ -1,232 +1,135 @@
-# Shoploc Order Service
+# 🚄 Ponctualité des TGV en France (2018-2026)
 
-## Présentation
+Analyse de la régularité mensuelle de **130 liaisons TGV** entre janvier 2018 et septembre 2026, à partir des données ouvertes de la SNCF.
+Le projet couvre toute la chaîne : **nettoyage des données en Python, base SQLite, analyse en SQL, visualisation et restitution des résultats.**
 
-`shoploc-order-service` est le microservice backend qui gère le cycle de vie
-des commandes de la plateforme Shoploc.
+**Outils** : Python (pandas, matplotlib) · SQL (SQLite) · Jupyter · Git
 
-Il gère les paniers, les commandes, les lignes de commande et les différents
-statuts d'une commande, de sa création à sa finalisation ou son annulation.
+---
 
-Le service fait partie de l'architecture microservices de Shoploc.
+## 🎯 Les questions posées
 
-## Responsabilités
+1. La ponctualité des TGV s'améliore-t-elle depuis 2018 ?
+2. Y a-t-il des périodes de l'année plus difficiles que d'autres ?
+3. Quelles liaisons sont les plus et les moins ponctuelles ?
+4. Quelles sont les principales causes des retards ?
 
-Le service commandes est responsable de :
+---
 
-- la gestion des paniers ;
-- la création des commandes ;
-- la gestion des lignes de commande ;
-- la gestion du cycle de vie des commandes ;
-- la mise à jour du statut des commandes ;
-- l'annulation des commandes ;
-- le calcul du total des commandes ;
-- la relation entre les commandes et les produits ;
-- la mise à disposition des API de commande pour les clients et les autres services Shoploc ;
-- l'orchestration des échanges avec les autres services si nécessaire.
+## 📌 Résultats clés
 
-Le service commandes contient la logique métier liée aux commandes.
-
-La gestion des produits et des stocks reste de la responsabilité de
-`shoploc-catalog-service`.
-
-Le traitement des paiements reste de la responsabilité de
-`shoploc-payment-service`.
-
-L'authentification et la gestion des identités restent de la responsabilité de
-`shoploc-identity-service`.
-
-## Architecture
-
-```text
-                         Clients
-                            │
-                            ▼
-                  ┌─────────────────────┐
-                  │   Shoploc API       │
-                  │      Gateway        │
-                  └──────────┬──────────┘
-                             │
-                             ▼
-                  ┌─────────────────────┐
-                  │    Order Service    │
-                  │                     │
-                  │ Cart                │
-                  │ Orders              │
-                  │ Order Items         │
-                  │ Order Lifecycle     │
-                  └───────┬─────┬───────┘
-                          │     │
-                ┌─────────┘     └─────────┐
-                ▼                         ▼
-       ┌─────────────────┐       ┌─────────────────┐
-       │ Catalog Service │       │ Payment Service │
-       │                 │       │                 │
-       │ Products/Stock  │       │ Payments        │
-       └─────────────────┘       └─────────────────┘
-                          │
-                          ▼
-                  ┌─────────────────┐
-                  │    Order DB     │
-                  └─────────────────┘
-```
-
-## Fonctionnalités réalisées
-
-| User story | Endpoint | Rôle |
-|---|---|---|
-| Un client commande un ou plusieurs articles avec leur quantité | `POST /api/order` | `CLIENT` |
-| Un client consulte la liste de ses commandes | `GET /api/order` | `CLIENT` |
-| Un client consulte le détail d'une de ses commandes | `GET /api/order/{orderId}` | `CLIENT` |
-| Un commerçant consulte les lignes de commande contenant ses articles | `GET /api/order/merchant/items` | `COMMERCANT` |
-
-Règles métier :
-
-- Chaque article doit exister, être actif et avoir un stock suffisant.
-- Le stock est décrémenté à la validation de la commande.
-- Le nom, le prix unitaire et le commerçant de l'article sont copiés dans la ligne de commande : le prix reste figé.
-- Une nouvelle commande a le statut `PENDING` (EN_ATTENTE).
-- Un client ne voit que ses propres commandes. La commande d'un autre client renvoie `404`.
-- Un commerçant ne voit que les lignes de commande de ses propres articles.
-
-## API
-
-Les endpoints sont accessibles directement sur le service (`http://localhost:8082`) ou via l'API Gateway (`http://localhost:8080`, route `/api/order/**`).
-
-### Passer une commande
-
-```http
-POST /api/order
-X-User-Id: client-1
-X-User-Role: CLIENT
-Content-Type: application/json
-
-{
-  "items": [
-    { "productId": 1, "quantity": 2 },
-    { "productId": 3, "quantity": 1 }
-  ]
-}
-```
-
-Réponse `201 Created`, avec l'en-tête `Location: /api/order/{id}` :
-
-```json
-{
-  "id": 1,
-  "clientId": "client-1",
-  "status": "PENDING",
-  "totalAmount": 13.80,
-  "createdAt": "2026-11-03T19:10:00Z",
-  "items": [
-    { "productId": 1, "productName": "Pain de campagne", "merchantId": "merchant-1",
-      "quantity": 2, "unitPrice": 3.50, "lineTotal": 7.00 },
-    { "productId": 3, "productName": "Fromage de chèvre", "merchantId": "merchant-2",
-      "quantity": 1, "unitPrice": 6.80, "lineTotal": 6.80 }
-  ]
-}
-```
-
-Si le même article apparaît plusieurs fois dans la requête, les quantités sont additionnées.
-
-### Codes d'erreur
-
-Les erreurs suivent le format standard Problem Details (RFC 9457).
-
-| Code | Cas |
+| Constat | Chiffre |
 |---|---|
-| `400` | Corps invalide : `items` vide, `productId` manquant, `quantity` ≤ 0 |
-| `401` | En-tête `X-User-Id` ou `X-User-Role` absent |
-| `403` | Rôle incorrect ou inconnu (par exemple un commerçant qui passe une commande) |
-| `404` | Commande introuvable, ou appartenant à un autre client |
-| `409` | Stock insuffisant |
-| `422` | Article inconnu ou inactif |
+| Trains à l'heure en 2025 | **84,9 %** |
+| Pire mois de l'année (2022-2025) | **Juillet** : 18,7 % de trains en retard |
+| Meilleur mois | **Février** : 11,0 % de trains en retard |
+| Trains annulés | **7,6 %** en 2018 → **0,75 %** en 2025 |
+| Retards de plus d'une heure | **1,8 %** en 2024 → **3,0 %** en 2025 |
+| Liaison la plus en retard en 2025 | **Paris Est → Stuttgart** : 56,5 % |
 
-## Dépendances simulées (temporaire)
+### 1. Une ponctualité stable, autour de 85 %
 
-Le service est développé et testé indépendamment des autres services. Ses deux dépendances externes sont isolées derrière une interface, avec une implémentation simulée. Les remplacer ne changera ni le controller ni le service.
+![Ponctualité annuelle](figures/01_ponctualite_annuelle.png)
 
-| Dépendance | Implémentation actuelle | Cible |
-|---|---|---|
-| Identité (Keycloak) | `CurrentUserArgumentResolver` : lit les en-têtes `X-User-Id` et `X-User-Role` | Lire l'utilisateur et son rôle dans le token JWT Keycloak |
-| Catalogue | `InMemoryProductCatalogClient` : produits de démonstration en mémoire | Appels HTTP vers `shoploc-catalog-service` |
+Après un point bas en 2018, année marquée par un taux d'annulation élevé (7,6 %, probablement lié au mouvement social du printemps), la ponctualité progresse jusqu'en 2021. Les années 2020-2021 sont à lire avec prudence : le nombre de trains a fortement baissé pendant la crise sanitaire. Depuis 2022, le taux reste stable entre 85 et 86 %.
 
-> ⚠️ L'identité par en-têtes sert uniquement au développement : n'importe qui peut envoyer un faux en-tête. Elle doit être remplacée par la vérification du token JWT avant toute mise en production.
+### 2. L'été est la période critique
 
-Produits de démonstration (le stock est réinitialisé à chaque redémarrage du service) :
+![Saisonnalité](figures/02_saisonnalite.png)
 
-| id | Produit | Prix | Actif | Stock | Commerçant |
-|---|---|---|---|---|---|
-| 1 | Pain de campagne | 3.50 | oui | 100 | merchant-1 |
-| 2 | Croissant | 1.20 | oui | 5 | merchant-1 |
-| 3 | Fromage de chèvre | 6.80 | oui | 20 | merchant-2 |
-| 4 | Confiture | 4.00 | **non** | 50 | merchant-2 |
+Juin et juillet concentrent le plus de retards (forte affluence, chaleur, travaux d'été). Novembre ressort aussi. Février est le mois le plus ponctuel.
 
-Ce dont le service a besoin du catalogue pour remplacer la simulation :
+### 3. Moins d'annulations, mais plus de très gros retards
 
-- pour chaque produit : `id`, `name`, `price`, `active`, `stock`, `merchantId` ;
-- un endpoint pour lire un produit ;
-- un endpoint qui décrémente le stock de plusieurs produits de façon atomique (tout ou rien) et refuse l'appel si un stock est insuffisant.
+![Gros retards](figures/03_gros_retards.png)
 
-## Configuration
+C'est le constat le plus marquant : alors que la ponctualité globale et les annulations s'améliorent, **la part des trains arrivés avec plus d'une heure de retard a presque doublé en 2025**. Ce signal mériterait une analyse plus fine, par liaison et par cause.
 
-La configuration est centralisée dans `shoploc-config-server` (`configurations/shoploc-order-service.yaml`). Ne pas modifier le fichier `application.yaml` local.
+### 4. Des causes très partagées
 
-| Variable | Valeur par défaut | Rôle |
-|---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/shoploc_order_dev` | URL PostgreSQL |
-| `DB_USERNAME` | `postgres` | Utilisateur PostgreSQL |
-| `DB_PASSWORD` | *(vide)* | Mot de passe PostgreSQL |
-| `SPRING_PROFILES_ACTIVE` | — | `local` pour utiliser `application-local.yaml` (non versionné) |
+![Causes des retards](figures/04_causes_retards.png)
 
-Le service écoute sur le port `8082`.
+Quatre causes pèsent chacune environ 20 % : causes externes (météo, obstacles sur la voie…), gestion du trafic, infrastructure et matériel roulant. Réduire les retards demande donc d'agir sur plusieurs leviers à la fois.
 
-## Lancer en local
+### 5. Les liaisons les plus en retard en 2025
 
-Prérequis : Java 21 ou plus, Docker (pour les tests), un PostgreSQL local avec la base `shoploc_order_dev`, et le fichier `~/.m2/settings.xml` pour GitHub Packages.
+![Top liaisons en retard](figures/05_top_liaisons_retard.png)
 
-Démarrer les applications dans cet ordre :
+Les liaisons internationales vers l'Allemagne (Stuttgart, Francfort) et plusieurs liaisons au départ ou à destination de Lyon sont les plus touchées. Paris Est → Stuttgart passe de 16 % de trains en retard en 2019 à 56,5 % en 2025.
 
-1. `shoploc-config-server` (port 8888)
-2. `shoploc-order-service` (port 8082), par exemple avec `SPRING_PROFILES_ACTIVE=local;DB_USERNAME=<ton_utilisateur>`
-3. `shoploc-api-gateway` (port 8080)
+---
 
-Vérifier :
+## 🧹 Qualité des données
 
-```bash
-curl http://localhost:8082/actuator/health   # "status":"UP"
-curl http://localhost:8080/actuator/health   # "status":"UP"
+Le contrôle qualité (`sql/00_controle_qualite.sql`) a mis en évidence plusieurs points, traités dans `src/load_data.py` :
+
+- **Faux doublons** : depuis juillet 2025, certaines liaisons apparaissent deux fois le même mois (une ligne *National*, une ligne *International*). La clé d'une ligne est donc `mois + service + gare de départ + gare d'arrivée`.
+- **Avril-mai 2020** : des lignes avec 0 train prévu mais des trains annulés (crise sanitaire).
+- **Valeurs impossibles** : des nombres de retards négatifs et des avances moyennes de plus d'une heure.
+- **Colonnes de commentaires** presque vides, supprimées.
+
+Les 125 lignes suspectes **ne sont pas supprimées** : elles sont signalées par une colonne `anomalie = 1` et exclues des calculs. Les choix de nettoyage restent ainsi traçables et réversibles.
+
+**Méthode de calcul** : les taux sont calculés en `SUM(retards) / SUM(trains)` et non en moyenne des taux, pour que chaque liaison pèse selon son nombre de trains.
+
+> ⚠️ **Limite** : un même TGV peut compter dans plusieurs liaisons. Les taux calculés ici portent sur l'ensemble des liaisons et ne correspondent pas à la régularité globale officielle publiée par la SNCF.
+
+---
+
+## 🗂️ Structure du projet
+
+```
+sncf-tgv-ponctualite/
+├── data/
+│   ├── raw/                      # Données brutes (CSV SNCF)
+│   └── processed/                # Base SQLite générée (non versionnée)
+├── src/
+│   └── load_data.py              # Nettoyage et chargement dans SQLite
+├── sql/
+│   ├── 00_controle_qualite.sql   # Contrôles de qualité des données
+│   └── 01_analyses_metier.sql    # 10 requêtes d'analyse métier
+├── notebooks/
+│   └── 02_visualisations.ipynb   # Graphiques et conclusions
+├── figures/                      # Graphiques exportés
+├── requirements.txt
+└── README.md
 ```
 
-## Tests
+---
+
+## ▶️ Reproduire l'analyse
 
 ```bash
-./mvnw clean verify
+git clone https://github.com/<votre-compte>/sncf-tgv-ponctualite.git
+cd sncf-tgv-ponctualite
+
+python3 -m venv .venv
+source .venv/bin/activate            # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+
+python src/load_data.py                                        # crée la base SQLite
+sqlite3 -header -column data/processed/sncf.db < sql/01_analyses_metier.sql
+jupyter nbconvert --to notebook --execute --inplace notebooks/02_visualisations.ipynb
 ```
 
-- Tests unitaires : service (Mockito) et controller (MockMvc en mode standalone).
-- Tests de bout en bout (`OrderFlowIntegrationTest`) : HTTP → controller → service → vrai PostgreSQL, lancé par Testcontainers. Docker doit être démarré.
-- Le build échoue si la couverture de lignes est inférieure à 80 % (JaCoCo, configuré dans `shoploc-parent`).
+---
 
-### Scénario manuel de bout en bout via la Gateway
+## 🧠 Compétences mises en œuvre
 
-```bash
-GW=http://localhost:8080
-J="Content-Type: application/json"
-C1=(-H "X-User-Id: client-1" -H "X-User-Role: CLIENT")
-C2=(-H "X-User-Id: client-2" -H "X-User-Role: CLIENT")
-M1=(-H "X-User-Id: merchant-1" -H "X-User-Role: COMMERCANT")
-M2=(-H "X-User-Id: merchant-2" -H "X-User-Role: COMMERCANT")
-code() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
+- **Python / pandas** : import d'un CSV mal formé (BOM, séparateur `;`, retours à la ligne dans les champs), renommage, création d'indicateurs, contrôle qualité
+- **SQL** : agrégations, `GROUP BY` / `HAVING`, taux pondérés, pivot avec `CASE WHEN`, filtres `LIKE`, index
+- **Data visualisation** : graphiques sobres, titres qui énoncent la conclusion, mise en avant d'un seul élément par graphique
+- **Esprit critique sur les données** : détection d'anomalies, documentation des limites
 
-R=$(curl -s -X POST $GW/api/order -H "$J" "${C1[@]}" -d '{"items":[{"productId":1,"quantity":2},{"productId":3,"quantity":1}]}')
-echo "$R"; ID=$(echo "$R" | sed -E 's/^\{"id":([0-9]+).*/\1/')
-echo "Stock insuffisant         : $(code -X POST $GW/api/order -H "$J" "${C1[@]}" -d '{"items":[{"productId":2,"quantity":6}]}') (attendu 409)"
-echo "Produit inactif           : $(code -X POST $GW/api/order -H "$J" "${C1[@]}" -d '{"items":[{"productId":4,"quantity":1}]}') (attendu 422)"
-echo "Commerçant qui commande   : $(code -X POST $GW/api/order -H "$J" "${M1[@]}" -d '{"items":[{"productId":1,"quantity":1}]}') (attendu 403)"
-echo "Sans identité             : $(code -X POST $GW/api/order -H "$J" -d '{"items":[{"productId":1,"quantity":1}]}') (attendu 401)"
-echo "Ma commande               : $(code $GW/api/order/$ID "${C1[@]}") (attendu 200)"
-echo "Commande d'un autre client: $(code $GW/api/order/$ID "${C2[@]}") (attendu 404)"
-echo "Lignes de merchant-1      :"; curl -s $GW/api/order/merchant/items "${M1[@]}"; echo
-echo "Lignes de merchant-2      :"; curl -s $GW/api/order/merchant/items "${M2[@]}"; echo
-```
+---
+
+## 📚 Source des données
+
+[Régularité mensuelle TGV par liaisons](https://www.data.gouv.fr/datasets/regularite-mensuelle-tgv-par-liaisons), SNCF Voyageurs / AQST, sur data.gouv.fr. Licence ODbL.
+
+---
+
+## 👤 Auteur
+
+**Obède De-djekounyom**, Data Analyst
+<!-- Ajoute ici ton lien LinkedIn : [LinkedIn](https://www.linkedin.com/in/...) -->
