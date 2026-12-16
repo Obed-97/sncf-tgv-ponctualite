@@ -129,7 +129,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_visualisations.
 
 ---
 
-## 👤 Auteur
+## Auteur
 
 **Obède De-djekounyom**, Data Analyst
 <!-- Ajoute ici ton lien LinkedIn : [LinkedIn](https://www.linkedin.com/in/...) -->
