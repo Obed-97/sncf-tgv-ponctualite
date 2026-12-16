@@ -1,4 +1,4 @@
-# 🚄 Ponctualité des TGV en France (2018-2026)
+# Ponctualité des TGV en France (2018-2026)
 
 Analyse de la régularité mensuelle de **130 liaisons TGV** entre janvier 2018 et septembre 2026, à partir des données ouvertes de la SNCF.
 Le projet couvre toute la chaîne : **nettoyage des données en Python, base SQLite, analyse en SQL, visualisation et restitution des résultats.**
@@ -7,7 +7,7 @@ Le projet couvre toute la chaîne : **nettoyage des données en Python, base SQL
 
 ---
 
-## 🎯 Les questions posées
+## Les questions posées
 
 1. La ponctualité des TGV s'améliore-t-elle depuis 2018 ?
 2. Y a-t-il des périodes de l'année plus difficiles que d'autres ?
@@ -16,7 +16,7 @@ Le projet couvre toute la chaîne : **nettoyage des données en Python, base SQL
 
 ---
 
-## 📌 Résultats clés
+## Résultats clés
 
 | Constat | Chiffre |
 |---|---|
@@ -59,7 +59,7 @@ Les liaisons internationales vers l'Allemagne (Stuttgart, Francfort) et plusieur
 
 ---
 
-## 🧹 Qualité des données
+## Qualité des données
 
 Le contrôle qualité (`sql/00_controle_qualite.sql`) a mis en évidence plusieurs points, traités dans `src/load_data.py` :
 
@@ -72,11 +72,11 @@ Les 125 lignes suspectes **ne sont pas supprimées** : elles sont signalées par
 
 **Méthode de calcul** : les taux sont calculés en `SUM(retards) / SUM(trains)` et non en moyenne des taux, pour que chaque liaison pèse selon son nombre de trains.
 
-> ⚠️ **Limite** : un même TGV peut compter dans plusieurs liaisons. Les taux calculés ici portent sur l'ensemble des liaisons et ne correspondent pas à la régularité globale officielle publiée par la SNCF.
+> **Limite** : un même TGV peut compter dans plusieurs liaisons. Les taux calculés ici portent sur l'ensemble des liaisons et ne correspondent pas à la régularité globale officielle publiée par la SNCF.
 
 ---
 
-## 🗂️ Structure du projet
+## Structure du projet
 
 ```
 sncf-tgv-ponctualite/
@@ -97,7 +97,7 @@ sncf-tgv-ponctualite/
 
 ---
 
-## ▶️ Reproduire l'analyse
+## Reproduire l'analyse
 
 ```bash
 git clone https://github.com/<votre-compte>/sncf-tgv-ponctualite.git
@@ -114,7 +114,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_visualisations.
 
 ---
 
-## 🧠 Compétences mises en œuvre
+## Compétences mises en œuvre
 
 - **Python / pandas** : import d'un CSV mal formé (BOM, séparateur `;`, retours à la ligne dans les champs), renommage, création d'indicateurs, contrôle qualité
 - **SQL** : agrégations, `GROUP BY` / `HAVING`, taux pondérés, pivot avec `CASE WHEN`, filtres `LIKE`, index
@@ -123,7 +123,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_visualisations.
 
 ---
 
-## 📚 Source des données
+## Source des données
 
 [Régularité mensuelle TGV par liaisons](https://www.data.gouv.fr/datasets/regularite-mensuelle-tgv-par-liaisons), SNCF Voyageurs / AQST, sur data.gouv.fr. Licence ODbL.
 
